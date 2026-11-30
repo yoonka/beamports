@@ -15,6 +15,79 @@ independently of the others.
 | [`oxiport/`](oxiport/) | SPARQL on an [Oxigraph](https://github.com/oxigraph/oxigraph) RDF store |
 | [`tantiport/`](tantiport/) | Full-text search with [Tantivy](https://github.com/quickwit-oss/tantivy) |
 
+## Programs for programs
+
+duckport, oxiport and tantiport each have their database engine compiled
+in: DuckDB, Oxigraph with its RocksDB storage, and Tantivy run inside the
+program's own process. Nothing else has to be installed. The programs do
+not call the engines' own shells or servers (such as `duckdb` or
+`oxigraph serve`) and do not need them.
+
+The engines' command-line tools are made for people: results are
+formatted for reading, errors are messages to read, values have to be
+written into the query text, and nothing ties an answer to the input that
+produced it. These programs are made for another program to drive through
+standard input and output. Started with `--jsonl`, the protocol below,
+each reads one JSON request per line and writes one JSON reply per line:
+
+- every reply carries the request's `request_id` and `ok`, with either
+  `data` or an `error`;
+- values travel in `params`, apart from the SQL, so nothing has to be
+  quoted or escaped;
+- a change is answered only once it is durable.
+
+Anything that can start a process and exchange lines with it can use them,
+a shell included:
+
+```sh
+printf '%s\n' \
+  '{"version":1,"request_id":1,"operation":"batch","payload":{"statements":[{"sql":"CREATE TABLE notes (id INTEGER, body VARCHAR)","params":[]},{"sql":"INSERT INTO notes VALUES (?, ?)","params":[1,"first note"]}]}}' \
+  '{"version":1,"request_id":2,"operation":"query","payload":{"sql":"SELECT id, body FROM notes WHERE id = ?","params":[1]}}' \
+  | duckport --jsonl --database notes.duckdb
+```
+
+```json
+{"data":{"committed":true},"ok":true,"request_id":1,"version":1}
+{"data":{"rows":[{"body":"first note","id":1}]},"ok":true,"request_id":2,"version":1}
+```
+
+They are meant above all for Erlang and Elixir applications, which run them
+as [ports](https://www.erlang.org/doc/system/ports.html). A port is a
+separate operating system process: if the program crashes, the port closes
+and the application is told, while the Erlang VM keeps running, which a NIF
+linking the same C++ code into the VM could not offer. A long query also
+runs in the program, not on one of the VM's schedulers. From Erlang:
+
+```erlang
+Port = open_port({spawn_executable, "/usr/local/bin/duckport"},
+                 [{args, ["--jsonl", "--database", "notes.duckdb"]},
+                  {line, 16#1000000}, binary, exit_status, use_stdio]),
+port_command(Port, [<<"{\"version\":1,\"request_id\":1,\"operation\":\"query\","
+                      "\"payload\":{\"sql\":\"SELECT 42 AS answer\",\"params\":[]}}">>, $\n]),
+receive
+    {Port, {data, {eol, Reply}}} -> Reply
+end.
+```
+
+From Elixir, [`jsonl_port`](jsonl_port/) does this for you: it starts the
+program, matches replies to requests, restarts the program after it exits
+and decodes the JSON.
+
+```elixir
+{:ok, pid} =
+  JsonlPort.start_link(
+    executable: "/usr/local/bin/duckport",
+    args: ["--jsonl", "--database", "notes.duckdb"]
+  )
+
+{:ok, %{"rows" => [%{"answer" => 42}]}} =
+  JsonlPort.request(pid, "query", %{sql: "SELECT 42 AS answer", params: []})
+```
+
+knotify is a program of the same kind: a file system watcher that an
+application runs as a port, reporting changes as JSON lines or as Erlang
+terms, with [`knotify_ex`](knotify_ex/) as its Elixir client.
+
 ## Building
 
 Build a program in its own directory, for example:
