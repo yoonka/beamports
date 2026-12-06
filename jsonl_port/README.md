@@ -6,7 +6,7 @@ request per line and writes one JSON reply per line, as below.
 
 duckport, oxiport and tantiport spoke it with `--jsonl` until 1.2.0. Since
 2.0.0 they speak the beamports protocol, in Erlang terms, and
-[`etf_port`](../etf_port/) is their client; `jsonl_port` stays for other
+[`etf_port`](https://hex.pm/packages/etf_port) is their client; `jsonl_port` stays for other
 programs.
 
 ## Installation
