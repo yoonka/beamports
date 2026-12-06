@@ -1,16 +1,45 @@
 //! `beamports jsonl` driving the example program `echo`.
+use beamports_etf::{Term, json};
 use std::io::Write;
 use std::process::{Command, Stdio};
+use std::sync::OnceLock;
 
-// The example program, which `cargo test` builds beside the tests.
-fn echo() -> std::path::PathBuf {
-    let mut path = std::env::current_exe().unwrap();
-    path.pop();
-    if path.ends_with("deps") {
-        path.pop();
-    }
-    path.join("examples")
-        .join(format!("echo{}", std::env::consts::EXE_SUFFIX))
+// The example program, where cargo says it built it: where a build puts
+// its examples differs between cargo's versions.
+fn echo() -> &'static std::path::Path {
+    static ECHO: OnceLock<std::path::PathBuf> = OnceLock::new();
+    ECHO.get_or_init(|| {
+        let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+        let out = Command::new(cargo)
+            .args([
+                "build",
+                "--locked",
+                "--example",
+                "echo",
+                "--message-format=json",
+            ])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .stderr(Stdio::inherit())
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "cargo couldn't build the example echo"
+        );
+        String::from_utf8(out.stdout)
+            .unwrap()
+            .lines()
+            .filter_map(|line| json::from_json(line).ok())
+            .find(|m| {
+                m.get("reason").and_then(Term::as_str) == Some("compiler-artifact")
+                    && m.get("target")
+                        .and_then(|t| t.get("name"))
+                        .and_then(Term::as_str)
+                        == Some("echo")
+            })
+            .and_then(|m| m.get("executable").and_then(Term::as_str).map(Into::into))
+            .expect("cargo named no executable for the example echo")
+    })
 }
 
 fn run(input: &str) -> (String, String, Option<i32>) {

@@ -2,17 +2,19 @@ defmodule EtfPortTest do
   use ExUnit.Case, async: true
   import Bitwise
 
-  @fake Path.expand("support/fake_program.erl", __DIR__)
+  # A program that speaks the protocol, in Node.js, which reads its stdio
+  # as bytes on every platform.
+  @fake Path.expand("support/fake_program.js", __DIR__)
 
   defp fake(args, opts \\ []) do
-    escript = System.find_executable("escript") || flunk("escript isn't on PATH")
+    node = System.find_executable("node") || flunk("node isn't on PATH")
     test = self()
 
     start_supervised!(
       {EtfPort,
        Keyword.merge(
          [
-           executable: escript,
+           executable: node,
            args: [@fake | args],
            on_state: fn state -> send(test, {:state, state}) end
          ],
@@ -45,6 +47,16 @@ defmodule EtfPortTest do
              "at" => "2024-01-01T00:00:00Z",
              "nested" => %{"big" => 1 <<< 100, "bytes" => <<255, 0>>}
            }
+  end
+
+  test "every byte passes unchanged, and ids past the small ones" do
+    port = fake(["1"])
+    bytes = :binary.list_to_bin(Enum.to_list(0..255))
+
+    for n <- 1..300 do
+      assert {:ok, %{"bytes" => ^bytes, "n" => ^n}} =
+               EtfPort.call(port, "echo", %{bytes: bytes, n: n})
+    end
   end
 
   test "a declared failure, an error, and what the program says it is" do

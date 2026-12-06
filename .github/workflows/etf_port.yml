@@ -57,6 +57,7 @@ jobs:
         with:
           elixir-version: ${{ matrix.elixir }}
           otp-version: ${{ matrix.otp }}
+      # The tests' fake program runs on node, preinstalled on the runners.
       - run: mix deps.get
       - run: mix format --check-formatted
       - run: mix compile --warnings-as-errors
