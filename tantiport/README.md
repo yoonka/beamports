@@ -23,18 +23,19 @@ used.
 ## Protocol mode
 
 ```sh
-tantiport --jsonl --index index/
+tantiport --etf --index index/
 ```
 
-The request protocol is described in the
-[repository README](../README.md#the---jsonl-protocol). A document has an
-`id`, a `hierarchy` (an exact-match key that groups documents, such as a
-collection), a `title` and a `text`, which are searched, and `metadata`
-(a JSON object), which is stored and returned. Operations:
+The protocol is described in the [repository README](../README.md#the-protocol);
+`beamports jsonl -- tantiport --etf --index index/` drives it with JSON
+lines. A document has an `id`, a `hierarchy` (an exact-match key that
+groups documents, such as a collection), a `title` and a `text`, which
+are searched, and `metadata` (a map), which is stored and returned as it
+was given. Operations:
 
 | Operation | Payload | Data in the reply |
 |---|---|---|
-| `health` | none | `{"protocol":1,"operations":["upsert","delete","search","list","get"],"durable":true}` |
+| `health` | none | `{"protocol":2,"program":"tantiport","version":...,"operations":["upsert","delete","search","list","get"],"durable":true}` |
 | `upsert` | `{"id":"...","hierarchy":"...","title":"...","text":"...","metadata":{...}}` | `{"committed":true}`; replaces any document with the same `id` |
 | `delete` | `{"id":"..."}` | `{"committed":true}` |
 | `search` | `{"query":"...","hierarchy":"...","limit":N,"offset":N}` | `{"results":[...]}` |
@@ -47,7 +48,12 @@ collection), a `title` and a `text`, which are searched, and `metadata`
 - `hierarchy` is optional for `search`, `list` and `get`, and limits the
   results to that hierarchy. `limit` is 1 to 100 (default 100), `offset`
   defaults to 0.
-- Each result is the document's `metadata` with its `id` added.
+- Each result is the document's `metadata` with its `id` added. The
+  metadata is stored as JSON, which keeps every term (bytes that aren't
+  UTF-8 as `{"$base64": "..."}`, integers of any size); an index that 1.x
+  wrote is read as it is.
+- A query that doesn't parse fails the call with the port `invalid_query`,
+  one longer than 1024 bytes with `query_limit`.
 
 ## License
 

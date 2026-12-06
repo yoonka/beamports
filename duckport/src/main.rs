@@ -15,7 +15,18 @@ struct Args {
 
 fn main() -> Result<(), Box<dyn Error>> {
     if std::env::args().any(|a| a == "--jsonl") {
-        return protocol::run();
+        eprintln!(
+            "duckport: --jsonl is gone since 2.0.0: --etf speaks the beamports protocol, \
+             and `beamports jsonl -- duckport --etf --database <file>` turns it into JSON lines"
+        );
+        std::process::exit(2);
+    }
+    if std::env::args().any(|a| a == "--etf") {
+        let Some(path) = std::env::args_os().skip_while(|a| a != "--database").nth(1) else {
+            eprintln!("duckport: --etf needs --database <file>");
+            std::process::exit(2);
+        };
+        protocol::run(path);
     }
     let args = Args::parse();
     let conn = Connection::open(&args.database)?;

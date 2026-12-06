@@ -289,6 +289,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
+name = "beamports_etf"
+version = "2.0.0"
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -500,8 +504,9 @@ dependencies = [
 
 [[package]]
 name = "duckport"
-version = "1.2.0"
+version = "2.0.0"
 dependencies = [
+ "beamports_etf",
  "clap",
  "duckdb",
  "serde_json",

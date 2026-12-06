@@ -53,20 +53,30 @@ jobs:
           name: ${{ matrix.artifact_name }}
           path: ${{ matrix.artifact_name }}.tar.gz
 
-  macos:
-    name: knotify for macOS (${{ matrix.target }})
+  # The beamports tool, natively on x86_64 and ARM64 runners: it is Rust
+  # alone, and the musl builds are static.
+  tool-linux:
+    name: beamports for Linux (${{ matrix.target }})
     defaults:
       run:
-        working-directory: knotify
-    runs-on: macos-latest
+        working-directory: beamports
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - target: x86_64-apple-darwin
-            artifact_name: knotify-macos-x86_64
-          - target: aarch64-apple-darwin
-            artifact_name: knotify-macos-aarch64
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-latest
+            artifact_name: beamports-linux-x86_64
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-latest
+            artifact_name: beamports-linux-x86_64-musl
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+            artifact_name: beamports-linux-aarch64
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+            artifact_name: beamports-linux-aarch64-musl
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -77,15 +87,48 @@ jobs:
       - name: Package
         run: |
           cd target/${{ matrix.target }}/release
-          strip knotify
-          tar czf "$GITHUB_WORKSPACE/${{ matrix.artifact_name }}.tar.gz" knotify
+          strip beamports
+          tar czf "$GITHUB_WORKSPACE/${{ matrix.artifact_name }}.tar.gz" beamports
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
           path: ${{ matrix.artifact_name }}.tar.gz
 
+  macos:
+    name: ${{ matrix.program }} for macOS (${{ matrix.target }})
+    defaults:
+      run:
+        working-directory: ${{ matrix.program }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        program: [knotify, beamports]
+        target: [x86_64-apple-darwin, aarch64-apple-darwin]
+        include:
+          - target: x86_64-apple-darwin
+            arch: x86_64
+          - target: aarch64-apple-darwin
+            arch: aarch64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package
+        run: |
+          cd target/${{ matrix.target }}/release
+          strip ${{ matrix.program }}
+          tar czf "$GITHUB_WORKSPACE/${{ matrix.program }}-macos-${{ matrix.arch }}.tar.gz" ${{ matrix.program }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.program }}-macos-${{ matrix.arch }}
+          path: ${{ matrix.program }}-macos-${{ matrix.arch }}.tar.gz
+
   freebsd:
-    name: knotify for FreeBSD
+    name: knotify and beamports for FreeBSD
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -105,17 +148,19 @@ jobs:
           run: |
             set -eu
             . "$HOME/.cargo/env"
-            cd knotify
-            cargo build --release --locked
-            strip target/release/knotify
+            for program in knotify beamports; do
+              (cd "$program" && cargo build --release --locked && strip "target/release/$program")
+            done
       - name: Package
         run: |
-          cd knotify/target/release
-          tar czf "$GITHUB_WORKSPACE/knotify-freebsd-x86_64.tar.gz" knotify
+          for program in knotify beamports; do
+            (cd "$program/target/release" &&
+              tar czf "$GITHUB_WORKSPACE/$program-freebsd-x86_64.tar.gz" "$program")
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: knotify-freebsd-x86_64
-          path: knotify-freebsd-x86_64.tar.gz
+          name: freebsd-x86_64
+          path: '*-freebsd-x86_64.tar.gz'
 
   # Every program, natively on Windows for x86_64 and ARM64. The C runtime
   # is linked statically, so each program is one .exe that needs no Visual
@@ -125,7 +170,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        program: [knotify, duckport, oxiport, tantiport]
+        program: [knotify, beamports, duckport, oxiport, tantiport]
         arch: [x86_64, aarch64]
         include:
           - arch: x86_64
@@ -196,7 +241,7 @@ jobs:
         run: |
           set -eu
           mkdir dist
-          for program in knotify duckport oxiport tantiport; do
+          for program in knotify beamports duckport oxiport tantiport; do
             (cd "$program" && cargo fetch --locked \
               --target x86_64-pc-windows-msvc --target aarch64-pc-windows-msvc)
             cargo about generate --locked \
@@ -222,7 +267,7 @@ jobs:
   publish:
     name: Publish the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, macos, freebsd, package-windows]
+    needs: [linux, tool-linux, macos, freebsd, package-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

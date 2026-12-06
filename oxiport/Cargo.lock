@@ -110,6 +110,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
+name = "beamports_etf"
+version = "2.0.0"
+
+[[package]]
 name = "bindgen"
 version = "0.73.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -784,9 +788,10 @@ dependencies = [
 
 [[package]]
 name = "oxiport"
-version = "1.2.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
+ "beamports_etf",
  "clap",
  "oxigraph",
  "serde_json",

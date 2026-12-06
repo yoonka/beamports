@@ -2,9 +2,9 @@ name: tantiport
 on:
   push:
     branches: [master]
-    paths: ['tantiport/**', '.github/workflows/tantiport.yml']
+    paths: ['tantiport/**', 'etf/**', '.github/workflows/tantiport.yml']
   pull_request:
-    paths: ['tantiport/**', '.github/workflows/tantiport.yml']
+    paths: ['tantiport/**', 'etf/**', '.github/workflows/tantiport.yml']
 permissions:
   contents: read
 jobs:

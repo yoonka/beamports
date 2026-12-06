@@ -1,28 +1,38 @@
 # JsonlPort
 
-Runs a program that speaks the beamports
-[`--jsonl` request protocol](https://github.com/yoonka/beamports#the---jsonl-protocol)
-as an Erlang port, and sends it one request at a time. duckport, oxiport
-and tantiport speak it when started with `--jsonl`, and so can any program
-that reads one JSON request per line and writes one JSON reply per line.
+Runs a program that speaks a JSON-lines request protocol as an Erlang
+port, and sends it one request at a time: any program that reads one JSON
+request per line and writes one JSON reply per line, as below.
+
+duckport, oxiport and tantiport spoke it with `--jsonl` until 1.2.0. Since
+2.0.0 they speak the beamports protocol, in Erlang terms, and
+[`etf_port`](../etf_port/) is their client; `jsonl_port` stays for other
+programs.
 
 ## Installation
 
 ```elixir
 def deps do
   [
-    {:jsonl_port, "~> 1.2"}
+    {:jsonl_port, "~> 2.0"}
   ]
 end
 ```
+
+## The protocol
+
+One JSON object per line in each direction, at most 16 MiB a line: a
+request `{"version":1,"request_id":N,"operation":"...","payload":{...}}`,
+and a reply with the same `request_id` and either `"ok":true,"data":...`
+or `"ok":false,"error":"..."`.
 
 ## Usage
 
 ```elixir
 {:ok, pid} =
   JsonlPort.start_link(
-    executable: "/usr/local/bin/duckport",
-    args: ["--jsonl", "--database", "/var/db/app/analytics.duckdb"]
+    executable: "/usr/local/bin/my_program",
+    args: ["--jsonl", "--database", "/var/db/app/analytics.db"]
   )
 
 {:ok, %{"rows" => [%{"answer" => 42}]}} =

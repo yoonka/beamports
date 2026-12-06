@@ -1,7 +1,7 @@
 defmodule KnotifyEx.MixProject do
   use Mix.Project
 
-  @version "1.2.0"
+  @version "2.0.0"
   @source_url "https://github.com/yoonka/beamports"
 
   def project do
@@ -48,8 +48,7 @@ defmodule KnotifyEx.MixProject do
       licenses: ["BSD-3-Clause"],
       links: %{
         "GitHub" => @source_url
-      },
-      maintainers: ["Edwin Nguthiru"]
+      }
     ]
   end
 

@@ -1,0 +1,8 @@
+[package]
+name = "beamports_etf"
+version = "2.0.0"
+edition = "2024"
+license = "BSD-3-Clause"
+description = "The beamports protocol: a bounded subset of Erlang's external term format over {packet, 4}"
+
+[dependencies]

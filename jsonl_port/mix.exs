@@ -1,7 +1,7 @@
 defmodule JsonlPort.MixProject do
   use Mix.Project
 
-  @version "1.2.0"
+  @version "2.0.0"
   @source_url "https://github.com/yoonka/beamports"
 
   def project do
@@ -34,9 +34,10 @@ defmodule JsonlPort.MixProject do
 
   defp description do
     """
-    Runs a program that speaks the beamports JSON-lines request protocol
-    (duckport, oxiport, tantiport) as an Erlang port, one request at a time,
-    with correlated replies, timeouts and size limits.
+    Runs a program that speaks a JSON-lines request protocol as an Erlang
+    port, one request at a time, with correlated replies, timeouts and size
+    limits. (beamports' own programs speak Erlang terms since 2.0.0: see
+    etf_port.)
     """
   end
 
@@ -47,8 +48,7 @@ defmodule JsonlPort.MixProject do
       licenses: ["BSD-3-Clause"],
       links: %{
         "GitHub" => @source_url
-      },
-      maintainers: ["Ahmed Lukman"]
+      }
     ]
   end
 

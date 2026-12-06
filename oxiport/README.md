@@ -45,21 +45,25 @@ Opens the store in the directory, or an in-memory store without
 ## Protocol mode
 
 ```sh
-oxiport --jsonl --location data/
+oxiport --etf --location data/
 ```
 
-The request protocol is described in the
-[repository README](../README.md#the---jsonl-protocol). Operations:
+The protocol is described in the [repository README](../README.md#the-protocol);
+`beamports jsonl -- oxiport --etf --location data/` drives it with JSON
+lines. Operations:
 
 | Operation | Payload | Data in the reply |
 |---|---|---|
-| `health` | none | `{"protocol":1,"operations":["query","update"],"durable":true}` |
-| `query` | `{"sparql":"..."}` | SPARQL 1.1 JSON results of a SELECT or ASK query, at most 1000 solutions |
+| `health` | none | `{"protocol":2,"program":"oxiport","version":...,"operations":["query","update"],"durable":true}` |
+| `query` | `{"sparql":"..."}` | The SPARQL 1.1 JSON results of a SELECT or ASK query, as terms, at most 1000 solutions |
 | `update` | `{"sparql":"..."}` | `{"committed":true}`, after the store is flushed to disk |
 
-Other query forms (CONSTRUCT, DESCRIBE) fail with
-`select_or_ask_required`, and more than 1000 solutions with
-`result_limit`.
+- A literal keeps its lexical form, datatype and language, as the SPARQL
+  JSON results write them.
+- SPARQL that doesn't parse fails the call with the port `invalid_query`,
+  as do other query forms (CONSTRUCT, DESCRIBE: `select_or_ask_required`);
+  one that fails as it runs with `query_failed`, more than 1000 solutions
+  with `result_limit`.
 
 ## License
 

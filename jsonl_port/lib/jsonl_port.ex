@@ -1,13 +1,14 @@
 defmodule JsonlPort do
   @moduledoc """
-  Runs a program that speaks the beamports `--jsonl` request protocol as an
+  Runs a program that speaks a JSON-lines request protocol as an
   Erlang port, and sends it one request at a time.
 
   The protocol is one JSON object per line in each direction: a request
   `{"version":1,"request_id":N,"operation":"...","payload":{...}}` and a
   reply with the same `request_id` and either `"ok":true,"data":...` or
-  `"ok":false,"error":"..."`. duckport, oxiport and tantiport speak it when
-  started with `--jsonl`.
+  `"ok":false,"error":"..."`. duckport, oxiport and tantiport spoke it with
+  `--jsonl` until 1.2.0; since 2.0.0 they speak the beamports protocol, and
+  `EtfPort` (the Hex package etf_port) is their client.
 
   Each `JsonlPort` process owns one program, started on the first request
   and restarted on the next request after it exits. Requests are serialised:
@@ -21,8 +22,8 @@ defmodule JsonlPort do
 
       {:ok, pid} =
         JsonlPort.start_link(
-          executable: "/usr/local/bin/duckport",
-          args: ["--jsonl", "--database", "/var/db/app/analytics.duckdb"]
+          executable: "/usr/local/bin/my_program",
+          args: ["--jsonl", "--database", "/var/db/app/analytics.db"]
         )
 
       {:ok, %{"rows" => [%{"answer" => 42}]}} =

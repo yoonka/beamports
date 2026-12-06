@@ -34,11 +34,18 @@ struct SearchResponse {
 
 fn main() -> tantivy::Result<()> {
     if std::env::args().any(|a| a == "--jsonl") {
-        if let Err(e) = protocol::run() {
-            eprintln!("{e}");
-            std::process::exit(1);
-        }
-        return Ok(());
+        eprintln!(
+            "tantiport: --jsonl is gone since 2.0.0: --etf speaks the beamports protocol, \
+             and `beamports jsonl -- tantiport --etf --index <dir>` turns it into JSON lines"
+        );
+        std::process::exit(2);
+    }
+    if std::env::args().any(|a| a == "--etf") {
+        let Some(path) = std::env::args_os().skip_while(|a| a != "--index").nth(1) else {
+            eprintln!("tantiport: --etf needs --index <dir>");
+            std::process::exit(2);
+        };
+        protocol::run(path);
     }
     let args = Args::parse();
     let temp_dir = args.index.is_none().then(TempDir::new).transpose()?;
