@@ -1,0 +1,9 @@
+[package]
+name = "beamports"
+version = "2.0.0"
+edition = "2024"
+license = "BSD-3-Clause"
+description = "Drives a program that speaks the beamports protocol from a shell"
+
+[dependencies]
+beamports_etf = { path = "../etf" }

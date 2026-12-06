@@ -2,9 +2,9 @@ name: oxiport
 on:
   push:
     branches: [master]
-    paths: ['oxiport/**', '.github/workflows/oxiport.yml']
+    paths: ['oxiport/**', 'etf/**', '.github/workflows/oxiport.yml']
   pull_request:
-    paths: ['oxiport/**', '.github/workflows/oxiport.yml']
+    paths: ['oxiport/**', 'etf/**', '.github/workflows/oxiport.yml']
 permissions:
   contents: read
 jobs:

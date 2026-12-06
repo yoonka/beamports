@@ -1,10 +1,11 @@
 [package]
 name = "tantiport"
-version = "1.2.0"
+version = "2.0.0"
 edition = "2024"
 license = "BSD-3-Clause"
 
 [dependencies]
+beamports_etf = { path = "../etf" }
 clap = { version = "4.5", features = ["derive"] }
 tantivy = "0.27"
 tempfile = "3.0"

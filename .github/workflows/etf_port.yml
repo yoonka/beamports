@@ -1,0 +1,84 @@
+name: etf_port
+on:
+  push:
+    branches: [master]
+    paths: ['etf_port/**', 'etf/**', 'duckport/**', 'oxiport/**', 'tantiport/**', '.github/workflows/etf_port.yml']
+  pull_request:
+    paths: ['etf_port/**', 'etf/**', 'duckport/**', 'oxiport/**', 'tantiport/**', '.github/workflows/etf_port.yml']
+permissions:
+  contents: read
+jobs:
+  # The three programs from this commit, once, for every test job.
+  programs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            duckport
+            oxiport
+            tantiport
+      # RocksDB's bindings are generated with bindgen, which needs libclang.
+      - run: sudo apt-get update && sudo apt-get install -y libclang-dev
+      - run: |
+          set -eu
+          mkdir programs
+          for program in duckport oxiport tantiport; do
+            (cd "$program" && cargo build --release --locked)
+            cp "$program/target/release/$program" programs/
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programs
+          path: programs
+  test:
+    needs: programs
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - elixir: '1.16'
+            otp: '26'
+          - elixir: '1.19'
+            otp: '28'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: etf_port
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: programs
+          path: programs
+      - uses: erlef/setup-beam@v1
+        with:
+          elixir-version: ${{ matrix.elixir }}
+          otp-version: ${{ matrix.otp }}
+      - run: mix deps.get
+      - run: mix format --check-formatted
+      - run: mix compile --warnings-as-errors
+      - run: |
+          chmod +x "$GITHUB_WORKSPACE"/programs/*
+          export ETF_PORT_DUCKPORT="$GITHUB_WORKSPACE/programs/duckport"
+          export ETF_PORT_OXIPORT="$GITHUB_WORKSPACE/programs/oxiport"
+          export ETF_PORT_TANTIPORT="$GITHUB_WORKSPACE/programs/tantiport"
+          mix test
+  # Timeouts kill the program with taskkill on Windows; the fake program
+  # alone.
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: etf_port
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          elixir-version: '1.19'
+          otp-version: '28'
+      - run: mix deps.get
+      - run: mix compile --warnings-as-errors
+      - run: mix test

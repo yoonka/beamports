@@ -2,9 +2,9 @@ name: duckport
 on:
   push:
     branches: [master]
-    paths: ['duckport/**', '.github/workflows/duckport.yml']
+    paths: ['duckport/**', 'etf/**', '.github/workflows/duckport.yml']
   pull_request:
-    paths: ['duckport/**', '.github/workflows/duckport.yml']
+    paths: ['duckport/**', 'etf/**', '.github/workflows/duckport.yml']
 permissions:
   contents: read
 jobs:

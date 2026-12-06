@@ -40,7 +40,18 @@ struct Cli {
 
 fn main() -> Result<()> {
     if std::env::args().any(|a| a == "--jsonl") {
-        return protocol::run();
+        eprintln!(
+            "oxiport: --jsonl is gone since 2.0.0: --etf speaks the beamports protocol, \
+             and `beamports jsonl -- oxiport --etf --location <dir>` turns it into JSON lines"
+        );
+        std::process::exit(2);
+    }
+    if std::env::args().any(|a| a == "--etf") {
+        let Some(path) = std::env::args_os().skip_while(|a| a != "--location").nth(1) else {
+            eprintln!("oxiport: --etf needs --location <dir>");
+            std::process::exit(2);
+        };
+        protocol::run(path);
     }
 
     let Cli {

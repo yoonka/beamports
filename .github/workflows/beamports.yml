@@ -1,0 +1,24 @@
+name: beamports
+on:
+  push:
+    branches: [master]
+    paths: ['beamports/**', 'etf/**', '.github/workflows/beamports.yml']
+  pull_request:
+    paths: ['beamports/**', 'etf/**', '.github/workflows/beamports.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: beamports
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      # The tests drive the example program echo, which cargo test builds.
+      - run: cargo test --locked

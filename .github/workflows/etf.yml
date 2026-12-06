@@ -1,0 +1,23 @@
+name: etf
+on:
+  push:
+    branches: [master]
+    paths: ['etf/**', '.github/workflows/etf.yml']
+  pull_request:
+    paths: ['etf/**', '.github/workflows/etf.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: etf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked

@@ -1,10 +1,11 @@
 [package]
 name = "duckport"
-version = "1.2.0"
+version = "2.0.0"
 edition = "2024"
 license = "BSD-3-Clause"
 
 [dependencies]
+beamports_etf = { path = "../etf" }
 duckdb = { version = "1.20001.0", default-features = false, features = ["bundled"] }
 serde_json = "1.0"
 clap = { version = "4.4", features = ["derive"] }
